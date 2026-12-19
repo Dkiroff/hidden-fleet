@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hidden fleet</title>
+<meta name="claude:search" content="A naval hide-and-seek game like Battleship for two players. You hide five ships and two sea mines on a 10 by 10 grid, then take turns firing at the other grid. Extras include sonar pings, a cross-shaped strike, hull repair and extra shots after a hit. Play against the computer, pass one phone between two people, or play online on two devices. Dark ocean look with stencil lettering.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;600;700&family=Saira+Stencil+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div id="app">
+  <header class="bar">
+    <button id="bHome" type="button" hidden>Menu</button>
+    <span class="spacer" id="spacerL"></span>
+    <span class="brand">Hidden fleet</span>
+    <button id="bSound" type="button" aria-pressed="true">Sound on</button>
+  </header>
+
+  <section id="s-menu" class="screen menu">
+    <div class="hero">
+      <h1>Hidden<span>fleet</span></h1>
+      <p class="lede">Hide five ships. Find theirs first. Mines, sonar and a cross strike change every game.</p>
+    </div>
+    <div class="modes">
+      <button class="mode" id="mCpu" type="button"><b>Play the computer</b><small>1 player</small></button>
+      <div class="level"><span>Computer level</span>
+        <div class="seg" role="group" aria-label="Computer level">
+          <button type="button" data-level="rookie" aria-pressed="false">Rookie</button>
+          <button type="button" data-level="admiral" aria-pressed="true">Admiral</button>
+        </div>
+      </div>
+      <button class="mode" id="mPass" type="button"><b>Pass and play</b><small>2 players, 1 device</small></button>
+      <button class="mode" id="mOnline" type="button"><b>Online duel</b><small>2 players, 2 devices</small></button>
+    </div>
+    <details class="rules">
+      <summary>How it works</summary>
+      <dl>
+        <div><dt>Goal</dt><dd>Sink all five enemy ships before they sink yours. Ships are 5, 4, 3, 3 and 2 cells long.</dd></div>
+        <div><dt>Hit again</dt><dd>Every hit gives you another shot. A miss passes the turn.</dd></div>
+        <div><dt>Mines</dt><dd>You hide 2 mines on open water. If the enemy fires on one, they lose their next turn.</dd></div>
+        <div><dt>Sonar (2 pings)</dt><dd>Ping a 3 by 3 area to learn how many ship cells are still unhit inside it. It uses your turn.</dd></div>
+        <div><dt>Cross strike (1 use)</dt><dd>Fire at a cell and its four neighbours at once.</dd></div>
+        <div><dt>Repair (1 use)</dt><dd>Patch one damaged cell on a ship that is still afloat. The enemy sees the mark vanish. It uses your turn.</dd></div>
+      </dl>
+    </details>
+  </section>
+
+  <section id="s-online" class="screen" hidden>
+    <h2>Online duel</h2>
+    <p class="note" id="onNote">One of you creates a room. The other joins with the four-letter code.</p>
+    <div class="lobby">
+      <div id="onChoose" style="display:grid;gap:18px">
+        <button class="btn primary big" id="onCreate" type="button">Create a room</button>
+        <div class="or">or join with a code</div>
+        <form id="onForm" autocomplete="off">
+          <input id="onCode" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code" placeholder="CODE">
+          <button class="btn" id="onJoin" type="submit">Join</button>
+        </form>
+      </div>
+      <div id="onWait" hidden style="display:grid;gap:14px">
+        <p class="note" style="margin:0">Give your opponent this code</p>
+        <div class="code" id="onShow" aria-live="polite">----</div>
+        <div class="row"><button class="btn" id="onCopy" type="button">Copy invite</button></div>
+        <p class="status" id="onStatus" role="status">Waiting for your opponent…</p>
+        <button class="btn ghost" id="onCancel" type="button">Cancel</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-setup" class="screen" hidden>
+    <div class="head"><h2 id="suTitle">Deploy your fleet</h2><p class="note" id="suHint"></p></div>
+    <div class="boardbox"><canvas id="cSetup" aria-label="Your waters. Touch and drag to place a ship."></canvas></div>
+    <div class="dock" id="dock"></div>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="What to place">
+        <button type="button" id="tShips" aria-pressed="true">Ships</button>
+        <button type="button" id="tMines" aria-pressed="false">Mines <span id="mCount">0/2</span></button>
+      </div>
+      <button class="btn" id="bRotate" type="button">Rotate</button>
+      <button class="btn" id="bShuffle" type="button">Shuffle</button>
+      <button class="btn" id="bClear" type="button">Clear</button>
+    </div>
+    <button class="btn primary big" id="bReady" type="button" disabled>Ready for battle</button>
+  </section>
+
+  <section id="s-battle" class="screen" hidden>
+    <div class="hud">
+      <div id="turn" class="turn" role="status"></div>
+      <div class="fleets">
+        <div class="fl"><span class="fl-t">Enemy</span><div id="pEnemy" class="pips"></div></div>
+        <div class="fl"><span class="fl-t">You</span><div id="pMine" class="pips"></div></div>
+      </div>
+    </div>
+    <div class="deck">
+      <div class="panel pt">
+        <div class="ptitle"><span id="tgtTitle">Enemy waters</span><span id="aimInfo" class="aim"></span></div>
+        <canvas id="cTarget" aria-label="Enemy waters. Touch a square to aim."></canvas>
+      </div>
+      <div class="actions">
+        <button class="btn primary fire" id="bFire" type="button" disabled>Fire</button>
+        <button class="btn primary big" id="bEnd" type="button" hidden>Pass the device</button>
+        <div class="powers">
+          <button class="pw" id="pSonar" type="button" aria-pressed="false">Sonar<b id="nSonar">2</b></button>
+          <button class="pw" id="pCross" type="button" aria-pressed="false">Cross strike<b id="nCross">1</b></button>
+          <button class="pw" id="pRepair" type="button">Repair<b id="nRepair">1</b></button>
+        </div>
+      </div>
+      <div class="panel po">
+        <div class="ptitle"><span>Your fleet</span></div>
+        <canvas id="cOwn" aria-label="Your fleet and the shots against it"></canvas>
+      </div>
+      <ol class="log" id="log" aria-live="polite"></ol>
+    </div>
+  </section>
+</div>
+<div id="veil" class="veil" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="engine.js"></script>
+<script src="ai.js"></script>
+<script src="render.js"></script>
+<script src="net.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
